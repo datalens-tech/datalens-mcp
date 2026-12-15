@@ -20,13 +20,15 @@
    open a PR, wait for checks, and merge into `main`
 3. Open **Actions → Publish → Run workflow**, select `main`, and enter that version
 4. Wait for both jobs. Check the npm version and provenance, `v<version>` tag,
-   and GitHub Release
+   and the GitHub Release asset `datalens-mcp-<version>.tgz`
 
 - The workflow runs typecheck, lint and tests, builds and validates the tarball,
   then publishes that archive. The checked archive is saved as an Actions artifact
 - After npm accepts the upload, the workflow checks visibility every 15 seconds
   for up to 10 minutes, then verifies the published archive integrity. npm may
   keep the version in `Validating` while its automated review runs
+- The release job attaches the same checked archive after verifying its integrity.
+  Reruns add a missing asset and stop if an existing asset conflicts
 - The tag points to the workflow commit. Release notes are generated automatically
 
 ## Recover a failed run
