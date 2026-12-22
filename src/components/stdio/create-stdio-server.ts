@@ -25,18 +25,29 @@ export const createStdioServer = async (): Promise<Server> => {
         maxResponseChars: config.maxResponseChars,
         getUpdateNotice: () => updateNotice,
     });
-    if (config.installation === INSTALLATION.ENTERPRISE) return server;
+
+    if (config.installation === INSTALLATION.ENTERPRISE) {
+        return server;
+    }
 
     const updateController = new AbortController();
+
     server.onclose = () => updateController.abort();
 
     const timer = setTimeout(() => updateController.abort(), UPDATE_CHECK_TIMEOUT_MS);
+
     timer.unref();
     checkForUpdate(packageVersion, updateController.signal)
         .then((notice) => {
-            if (updateController.signal.aborted) return;
+            if (updateController.signal.aborted) {
+                return;
+            }
+
             updateNotice = notice;
-            if (notice) console.error(notice);
+
+            if (notice) {
+                console.error(notice);
+            }
         })
         .finally(() => clearTimeout(timer));
 

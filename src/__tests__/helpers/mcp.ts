@@ -12,11 +12,13 @@ export const createClient = (era: ProtocolEra = 'modern') =>
 
 export const connectInMemory = async (server: Server) => {
     const client = createClient('legacy');
+
     onTestFinished(async () => {
         await client.close();
         await server.close();
     });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+
     await server.connect(serverTransport);
     await client.connect(clientTransport);
     return client;
@@ -24,7 +26,11 @@ export const connectInMemory = async (server: Server) => {
 
 export const readToolText = (result: Awaited<ReturnType<Client['callTool']>>) => {
     const block = result.content[0];
-    if (block?.type !== 'text') throw new Error('Expected a text tool result');
+
+    if (block?.type !== 'text') {
+        throw new Error('Expected a text tool result');
+    }
+
     return block.text;
 };
 

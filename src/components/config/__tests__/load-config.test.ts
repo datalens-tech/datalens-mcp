@@ -22,6 +22,7 @@ describe('loadConfig', () => {
 
     beforeEach(() => {
         saved = {};
+
         for (const key of ENV_KEYS) {
             saved[key] = process.env[key];
             delete process.env[key];
@@ -42,6 +43,7 @@ describe('loadConfig', () => {
         'rejects plaintext and embedded credentials in %s',
         (key) => {
             process.env.DATALENS_ORG_ID = 'org1';
+
             for (const value of ['http://api.example.com', 'https://user:secret@api.example.com']) {
                 process.env[key] = value;
                 expect(() => loadConfig()).toThrow(key);
@@ -202,6 +204,7 @@ describe('loadConfig', () => {
             expect(config).not.toHaveProperty('authHeader');
             expect(config).not.toHaveProperty('ycIam');
             expect(config).not.toHaveProperty('serviceAccountKeyFile');
+
             switch (config.installation) {
                 case INSTALLATION.CLOUD:
                     expect(config.orgId).toBe('org1');
@@ -250,8 +253,10 @@ describe('loadConfig', () => {
                 if (apiVersion !== undefined) {
                     process.env.DATALENS_API_VERSION = apiVersion;
                 }
+
                 const config = loadConfig();
                 const schemaPath = apiVersion === '2' ? '/2/json/' : '/json/';
+
                 expect(config.schemaUrl).toBe(
                     `https://api.example.com${schemaPrefix}${schemaPath}`,
                 );
@@ -263,6 +268,7 @@ describe('loadConfig', () => {
             process.env.DATALENS_API_VERSION = '2';
             process.env.DATALENS_SCHEMA_URL = 'https://schema.example.com/custom.json?version=2';
             const config = loadConfig();
+
             expect(config.schemaUrl).toBe(process.env.DATALENS_SCHEMA_URL);
             expect(config.apiVersion).toBe('2');
         });

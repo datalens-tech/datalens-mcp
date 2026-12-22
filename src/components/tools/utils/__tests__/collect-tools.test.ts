@@ -19,6 +19,7 @@ describe('collectTools', () => {
 
     it('adds the organization header only for a cloud configuration', async () => {
         const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response('{}')));
+
         vi.stubGlobal('fetch', fetchMock);
         const configurations: AppConfig[] = [
             {...config, installation: INSTALLATION.CLOUD, orgId: 'org1'},
@@ -29,13 +30,16 @@ describe('collectTools', () => {
                 auth: {type: 'static', header: 'Bearer enterprise-token'},
             },
         ];
+
         for (const installationConfig of configurations) {
             const [tool] = collectTools(
                 {paths: {'/rpc/test': {post: {'x-mcp-scope': 'read'}}}},
                 installationConfig,
             );
+
             await tool.invoke({args: {}});
             const headers = fetchMock.mock.lastCall![1].headers;
+
             if (installationConfig.installation === INSTALLATION.CLOUD) {
                 expect(headers['x-dl-org-id']).toBe('org1');
             } else {
@@ -48,6 +52,7 @@ describe('collectTools', () => {
         'collects an operation with scope %s',
         (scope) => {
             const spec: OpenAPISpec = {paths: {'/rpc/test': {post: {'x-mcp-scope': scope}}}};
+
             expect(collectTools(spec, config)).toMatchObject([{name: 'test', scope}]);
         },
     );
@@ -57,6 +62,7 @@ describe('collectTools', () => {
         ({scope}) => {
             // OpenAPI arrives as untrusted JSON and may violate the declared type.
             const spec = {paths: {'/rpc/test': {post: {'x-mcp-scope': scope}}}} as OpenAPISpec;
+
             expect(collectTools(spec, config)).toEqual([]);
         },
     );
@@ -95,6 +101,7 @@ describe('collectTools', () => {
         const spec: OpenAPISpec = {
             paths: {'/api/v1/rpc/createDataset': {post: {'x-mcp-scope': 'write'}}},
         };
+
         expect(collectTools(spec, config)[0].name).toBe('createDataset');
     });
 
@@ -118,6 +125,7 @@ describe('collectTools', () => {
         const spec: OpenAPISpec = {
             paths: {'/rpc/noBody': {post: {'x-mcp-scope': 'read'}}},
         };
+
         expect(collectTools(spec, config)[0].rawInputSchema).toEqual({
             type: 'object',
             properties: {},

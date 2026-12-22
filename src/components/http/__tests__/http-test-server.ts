@@ -33,11 +33,17 @@ export const startTestServer = async () => {
         .fn<(url: string, options?: RequestInit) => Promise<Response>>()
         .mockImplementation(async () => Response.json({ok: true}));
     const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
-        if (url === httpConfig.schemaUrl) return schema();
-        if (!url.startsWith(`${httpConfig.apiUrl}/rpc/`))
+        if (url === httpConfig.schemaUrl) {
+            return schema();
+        }
+
+        if (!url.startsWith(`${httpConfig.apiUrl}/rpc/`)) {
             throw new Error(`Unexpected fetch: ${url}`);
+        }
+
         return api(url, options);
     });
+
     vi.stubGlobal('fetch', fetchMock);
     onTestFinished(() => {
         vi.unstubAllGlobals();
@@ -48,6 +54,7 @@ export const startTestServer = async () => {
 
     const connect = async (era: ProtocolEra, authorization?: string) => {
         const client = createClient(era);
+
         onTestFinished(() => client.close());
         await client.connect(
             new StreamableHTTPClientTransport(url, {

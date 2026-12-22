@@ -11,6 +11,7 @@ describe('checkForUpdate', () => {
     ])('reports a newer stable release: $current → $latest', async ({current, latest}) => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({version: latest})));
         const notice = await checkForUpdate(current, new AbortController().signal);
+
         expect(notice).toContain(current);
         expect(notice).toContain(latest);
     });
@@ -38,6 +39,7 @@ describe('checkForUpdate', () => {
 
     it('passes the abort signal and refuses redirects to the registry', async () => {
         const fetch = vi.fn().mockResolvedValue(Response.json({version: '1.0.0'}));
+
         vi.stubGlobal('fetch', fetch);
         const signal = new AbortController().signal;
 
@@ -57,6 +59,7 @@ describe('checkForUpdate', () => {
             },
             cancel,
         });
+
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body)));
 
         expect(await checkForUpdate('1.0.0', new AbortController().signal)).toBeUndefined();

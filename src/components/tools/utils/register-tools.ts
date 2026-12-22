@@ -14,6 +14,7 @@ type Args = Record<string, unknown>;
 // indentation only wastes tokens. Optionally cap the size for large API results.
 const toToolResult = (data: unknown, maxChars?: number): ToolResult => {
     const text = typeof data === 'string' ? data : JSON.stringify(data);
+
     return {content: [{type: 'text' as const, text: truncateText(text, maxChars)}]};
 };
 
@@ -50,9 +51,11 @@ const handleDescribeCommands = (
 
     const results = [...new Set(commandNames)].map((cmdName) => {
         const tool = toolsByName.get(String(cmdName));
+
         if (!tool) {
             return {command_name: cmdName, error: `Unknown command: ${cmdName}`};
         }
+
         return {
             command_name: tool.name,
             description: tool.description,
@@ -81,11 +84,13 @@ const handleInvokeCommand = async ({
     authProvider?: AuthProvider;
 }): Promise<ToolResult> => {
     const commandName = args['command_name'];
+
     if (typeof commandName !== 'string' || !commandName) {
         return toErrorResult('A scoped invocation requires a command_name string');
     }
 
     const tool = toolsByName.get(commandName);
+
     if (!tool) {
         return toErrorResult(`Unknown command: ${commandName}`);
     }
@@ -99,6 +104,7 @@ const handleInvokeCommand = async ({
     try {
         const authHeader = await authProvider?.getAuthHeader(ctx.http?.req);
         const data = await tool.invoke({args: parameters, authHeader, signal: ctx.mcpReq.signal});
+
         return toToolResult({
             trust: 'untrusted_data',
             data: truncateText(
@@ -139,7 +145,11 @@ export const registerTools = ({
 
         const reply = (result: ToolResult): ToolResult => {
             const notice = getUpdateNotice?.();
-            if (notice) result.content.push({type: 'text', text: notice});
+
+            if (notice) {
+                result.content.push({type: 'text', text: notice});
+            }
+
             return result;
         };
 

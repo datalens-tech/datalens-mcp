@@ -23,6 +23,7 @@ type AccessToken = {value: string; expiresAt: number; refreshAt: number};
 const loadKey = async (path: string): Promise<ServiceAccountKey> => {
     try {
         const key = JSON.parse(await readFile(path, 'utf8'));
+
         if (
             !key ||
             typeof key.id !== 'string' ||
@@ -33,10 +34,13 @@ const loadKey = async (path: string): Promise<ServiceAccountKey> => {
         ) {
             throw new Error();
         }
+
         const privateKey = createPrivateKey(key.private_key);
+
         if (privateKey.asymmetricKeyType !== 'rsa') {
             throw new Error();
         }
+
         return {id: key.id, serviceAccountId: key.service_account_id, privateKey};
     } catch {
         throw new Error(
@@ -56,18 +60,23 @@ const createClientJwt = (key: ServiceAccountKey): string =>
 const parseAccessToken = (data: unknown): AccessToken => {
     try {
         const value = (data as {accessToken?: unknown})?.accessToken;
+
         if (typeof value !== 'string' || !value.trim()) {
             throw new Error();
         }
+
         // The server verifies the signature. Decode exp only to schedule renewal.
         const payload = jwt.decode(value);
         const exp = payload && typeof payload === 'object' ? payload.exp : undefined;
         const expiresAt = typeof exp === 'number' ? exp * 1000 : NaN;
         const now = Date.now();
+
         if (typeof exp !== 'number' || !Number.isFinite(expiresAt) || expiresAt <= now) {
             throw new Error();
         }
+
         const margin = Math.min(MAX_REFRESH_MARGIN_MS, (expiresAt - now) / 10);
+
         return {value, expiresAt, refreshAt: expiresAt - margin};
     } catch {
         throw new Error('Enterprise token exchange returned an invalid or expired access token');
@@ -79,12 +88,14 @@ export const createEnterpriseAuthProvider = async (
 ): Promise<AuthProvider> => {
     const key = await loadKey(config.keyFile);
     const url = `${config.apiUrl}/rpc/exchangeServiceAccountToken`;
+
     validateHttpsUrl(url, 'Enterprise token exchange URL');
     let cached: AccessToken | undefined;
     let inflight: Promise<AccessToken> | undefined;
 
     const exchange = async (): Promise<AccessToken> => {
         let status: number | undefined;
+
         try {
             return await withRequestTimeout('Enterprise token exchange', async (signal) => {
                 const res = await fetch(url, {
@@ -97,11 +108,13 @@ export const createEnterpriseAuthProvider = async (
                     signal,
                     redirect: 'error',
                 });
+
                 if (!res.ok) {
                     status = res.status;
                     await res.body?.cancel();
                     throw new Error();
                 }
+
                 return parseAccessToken(
                     JSON.parse(await readResponseText(res, MAX_API_RESPONSE_BYTES)),
                 );
@@ -119,6 +132,7 @@ export const createEnterpriseAuthProvider = async (
             if (cached && Date.now() < cached.refreshAt) {
                 return `Bearer ${cached.value}`;
             }
+
             if (!inflight) {
                 inflight = exchange()
                     .then((token) => {
@@ -129,12 +143,14 @@ export const createEnterpriseAuthProvider = async (
                         inflight = undefined;
                     });
             }
+
             try {
                 return `Bearer ${(await inflight).value}`;
             } catch (err) {
                 if (cached && Date.now() < cached.expiresAt) {
                     return `Bearer ${cached.value}`;
                 }
+
                 throw err;
             }
         },

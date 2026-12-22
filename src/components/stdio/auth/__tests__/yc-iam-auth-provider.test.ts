@@ -9,6 +9,7 @@ const {execFileMock} = vi.hoisted(() => ({execFileMock: vi.fn()}));
 
 vi.mock('child_process', async () => {
     const {promisify} = await import('util');
+
     return {
         execFile: Object.assign(() => {}, {
             [promisify.custom]: (...args: unknown[]) => execFileMock(...args),
@@ -99,6 +100,7 @@ describe('createYcIamAuthProvider', () => {
         execFileMock.mockResolvedValueOnce({stdout: ycJson('t1.lazy', FAR_FUTURE), stderr: ''});
 
         const provider = await createYcIamAuthProvider(baseConfig);
+
         // No token is fetched until the first request needs it.
         expect(execFileMock).toHaveBeenCalledTimes(1);
 
@@ -108,6 +110,7 @@ describe('createYcIamAuthProvider', () => {
 
     it('throws a helpful message when the yc binary is not found', async () => {
         const enoent = Object.assign(new Error('spawn yc ENOENT'), {code: 'ENOENT'});
+
         execFileMock.mockRejectedValue(enoent);
 
         await expect(createYcIamAuthProvider(baseConfig)).rejects.toThrow('yc CLI not found');
@@ -122,9 +125,11 @@ describe('createYcIamAuthProvider', () => {
             stdout: 'secret-marker',
             stderr: 'secret-marker',
         });
+
         execFileMock.mockRejectedValue(permissionDenied);
 
         const error = await createYcIamAuthProvider(baseConfig).catch((error: unknown) => error);
+
         expect(error).toBeInstanceOf(Error);
         expect(inspect(error)).not.toContain('secret-marker');
     });
@@ -143,6 +148,7 @@ describe('createYcIamAuthProvider', () => {
         const error = await Promise.resolve()
             .then(() => provider.getAuthHeader())
             .catch((error: unknown) => error);
+
         expect(error).toBeInstanceOf(Error);
         expect(inspect(error)).not.toContain('secret-marker');
     });
@@ -158,6 +164,7 @@ describe('createYcIamAuthProvider', () => {
         });
 
         const provider = await createYcIamAuthProvider(baseConfig);
+
         expect(await provider.getAuthHeader()).toBe('Bearer t1.first');
 
         // t=530s, deadline is expiry(600s) - margin(60s) = 540s: still cached, no new fetch.
@@ -198,6 +205,7 @@ describe('createYcIamAuthProvider', () => {
         vi.useFakeTimers();
         vi.setSystemTime(0);
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
         execFileMock.mockResolvedValueOnce({stdout: '', stderr: ''}); // checkYcBin (version)
         // Token expires at t=600s.
         execFileMock.mockResolvedValueOnce({
@@ -206,6 +214,7 @@ describe('createYcIamAuthProvider', () => {
         });
 
         const provider = await createYcIamAuthProvider(baseConfig);
+
         expect(await provider.getAuthHeader()).toBe('Bearer t1.good');
 
         // Past expiry, but the refresh fetch fails transiently: keep the cached token.

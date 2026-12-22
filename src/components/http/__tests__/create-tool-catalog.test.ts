@@ -12,8 +12,10 @@ const setup = async () => {
     const fetch = vi
         .fn<typeof globalThis.fetch>()
         .mockImplementation(async () => Response.json(initialSpec));
+
     vi.stubGlobal('fetch', fetch);
     const catalog = await createToolCatalog(httpConfig);
+
     return {catalog, fetch};
 };
 
@@ -29,6 +31,7 @@ describe('HTTP command catalog refresh', () => {
         const {catalog, fetch} = await setup();
         const previous = catalog.getTools();
         let release!: (response: Response) => void;
+
         fetch.mockImplementationOnce(
             () =>
                 new Promise((resolve) => {
@@ -61,6 +64,7 @@ describe('HTTP command catalog refresh', () => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => {});
         const {catalog, fetch} = await setup();
         const previous = catalog.getTools();
+
         fetch.mockImplementationOnce(async () => response());
 
         await vi.advanceTimersByTimeAsync(HALF_HOUR_MS);
@@ -77,6 +81,7 @@ describe('HTTP command catalog refresh', () => {
         const {catalog, fetch} = await setup();
         const previous = catalog.getTools();
         let signal!: AbortSignal;
+
         fetch.mockImplementationOnce(
             (_url, options) =>
                 new Promise((_resolve, reject) => {

@@ -21,11 +21,14 @@ export type CloudConfig = CommonConfig & {
 export const loadCloudConfig = (): CloudConfig => {
     const common = loadCommonConfig(process.env.DATALENS_API_URL || DEFAULT_CLOUD_API_URL);
     const orgId = process.env.DATALENS_ORG_ID;
+
     if (!orgId) {
         throw new Error('DATALENS_ORG_ID env is not set (required for the cloud installation)');
     }
+
     const staticAuth = process.env.DATALENS_YC_STATIC_AUTH;
     const useStaticAuth = staticAuth === '1' || staticAuth?.toLowerCase() === 'true';
+
     return {
         ...common,
         installation: INSTALLATION.CLOUD,

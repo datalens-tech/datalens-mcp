@@ -10,6 +10,7 @@ export type InternalConfig = CommonConfig & {
 export const loadInternalConfig = (): InternalConfig => {
     const common = loadCommonConfig(requireApiUrl(INSTALLATION.INTERNAL));
     const oauthToken = process.env.DATALENS_OAUTH_TOKEN?.trim();
+
     return {
         ...common,
         installation: INSTALLATION.INTERNAL,

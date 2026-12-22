@@ -14,6 +14,7 @@ export const startStdio = () => {
             }),
         {onerror: (err) => console.error('DataLens MCP error:', err.message)},
     );
+
     console.error('DataLens MCP server running on stdio');
 
     return handle;

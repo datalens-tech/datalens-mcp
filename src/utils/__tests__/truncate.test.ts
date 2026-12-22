@@ -19,6 +19,7 @@ describe('truncateText', () => {
 
     it('truncates and appends a marker when over the limit', () => {
         const result = truncateText('abcdefghij', 4);
+
         expect(result.startsWith('abcd')).toBe(true);
         expect(result).toContain('truncated 6 of 10 chars');
         expect(result).toContain('DATALENS_MAX_RESPONSE_CHARS');

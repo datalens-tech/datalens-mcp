@@ -11,13 +11,16 @@ export const loadHttpConfig = (): HttpConfig => {
     if (process.env.DATALENS_INSTALLATION?.trim().toLowerCase() !== INSTALLATION.INTERNAL) {
         throw new Error('HTTP transport requires DATALENS_INSTALLATION=internal');
     }
+
     const config = loadConfig();
 
     const rawPort = process.env.MCP_PORT ?? String(DEFAULT_HTTP_PORT);
     const port = Number(rawPort);
+
     if (!/^\d+$/.test(rawPort) || !Number.isInteger(port) || port < 1 || port > MAX_HTTP_PORT) {
         throw new Error(`MCP_PORT must be an integer between 1 and ${MAX_HTTP_PORT}`);
     }
+
     return {
         ...config,
         port,

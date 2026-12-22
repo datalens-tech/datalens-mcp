@@ -20,6 +20,7 @@ describe('withRequestTimeout', () => {
     it('clears the timeout after successful work', async () => {
         vi.useFakeTimers();
         const controller = new AbortController();
+
         await expect(
             withRequestTimeout('test', async () => 'ok', {signal: controller.signal}),
         ).resolves.toBe('ok');
@@ -81,6 +82,7 @@ describe('withRequestTimeout', () => {
     it('preserves unrelated errors and clears the timeout', async () => {
         vi.useFakeTimers();
         const error = new Error('Connection failed');
+
         await expect(
             withRequestTimeout('test', async () => {
                 throw error;
