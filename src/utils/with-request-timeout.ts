@@ -17,6 +17,7 @@ export const withRequestTimeout = async <T>(
         : controller.signal;
     const timeoutError = new Error(`Request timed out after ${timeoutMs}ms: ${label}`);
     const timer = setTimeout(() => controller.abort(timeoutError), timeoutMs);
+
     try {
         signal.throwIfAborted();
         return await fn(signal);
@@ -25,6 +26,7 @@ export const withRequestTimeout = async <T>(
         if (signal.aborted && signal.reason === timeoutError) {
             throw timeoutError;
         }
+
         throw err;
     } finally {
         clearTimeout(timer);

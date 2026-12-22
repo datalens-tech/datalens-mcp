@@ -17,11 +17,13 @@ export const loadEnterpriseConfig = (): EnterpriseConfig => {
     const common = loadCommonConfig(requireApiUrl(INSTALLATION.ENTERPRISE), '/api/docs/swagger');
     const keyFile = process.env.DATALENS_SERVICE_ACCOUNT_KEY_FILE?.trim();
     const header = process.env.DATALENS_API_AUTH_HEADER;
+
     if (Boolean(keyFile) === Boolean(header?.trim())) {
         throw new Error(
             'Enterprise requires exactly one of DATALENS_SERVICE_ACCOUNT_KEY_FILE and DATALENS_API_AUTH_HEADER',
         );
     }
+
     if (keyFile) {
         return {
             ...common,
@@ -29,8 +31,10 @@ export const loadEnterpriseConfig = (): EnterpriseConfig => {
             auth: {type: 'service-account', keyFile},
         };
     }
+
     if (!header || !/^Bearer \S+$/.test(header)) {
         throw new Error('Enterprise DATALENS_API_AUTH_HEADER must be Bearer <access-token>');
     }
+
     return {...common, installation: INSTALLATION.ENTERPRISE, auth: {type: 'static', header}};
 };

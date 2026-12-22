@@ -11,6 +11,7 @@ export const createAuthProvider = async (config: StdioConfig): Promise<AuthProvi
         if (config.auth.type === 'yc-iam') {
             return createYcIamAuthProvider(config.auth);
         }
+
         return createStaticAuthProvider(config.auth.header);
     }
 
@@ -22,6 +23,7 @@ export const createAuthProvider = async (config: StdioConfig): Promise<AuthProvi
                 apiVersion: config.apiVersion,
             });
         }
+
         return createStaticAuthProvider(config.auth.header);
     }
 

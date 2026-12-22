@@ -8,17 +8,21 @@ const parseMaxResponseChars = (raw: string | undefined): number => {
     if (!raw) {
         return DEFAULT_MAX_RESPONSE_CHARS;
     }
+
     const value = Number(raw);
+
     return Number.isFinite(value) && value > 0 ? Math.floor(value) : DEFAULT_MAX_RESPONSE_CHARS;
 };
 
 export const requireApiUrl = (installation: Installation): string => {
     const apiUrl = process.env.DATALENS_API_URL;
+
     if (!apiUrl) {
         throw new Error(
             `DATALENS_API_URL env is not set (required for the ${installation} installation)`,
         );
     }
+
     return apiUrl;
 };
 
@@ -28,6 +32,7 @@ export const loadCommonConfig = (baseUrl: string, schemaPrefix = ''): CommonConf
     const versionPath = apiVersion === 'latest' ? '' : `${encodeURIComponent(apiVersion)}/`;
     const schemaUrl =
         process.env.DATALENS_SCHEMA_URL ?? `${apiUrl}${schemaPrefix}/${versionPath}json/`;
+
     validateHttpsUrl(apiUrl, 'DATALENS_API_URL');
     validateHttpsUrl(schemaUrl, 'DATALENS_SCHEMA_URL');
     return {

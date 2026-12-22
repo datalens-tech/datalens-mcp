@@ -23,6 +23,7 @@ describe.each(['legacy', 'modern'] as const)('stdio CLI (%s)', (era) => {
 
     it('exits cleanly when stdin closes', async () => {
         const cli = await startStdioCli(era);
+
         cli.child.stdin.end();
         expect(await cli.exited).toEqual([0, null]);
     });
@@ -33,6 +34,7 @@ describe('CLI signals', () => {
         'uses default process termination for %s',
         async (signal) => {
             const cli = await startStdioCli('modern');
+
             cli.child.kill(signal);
             expect(await cli.exited).toEqual([null, signal]);
         },
@@ -47,10 +49,12 @@ describe('HTTP CLI', () => {
             MCP_PORT: String(port),
             DATALENS_INSTALLATION: 'internal',
         });
+
         await cli.waitForStderr('DataLens MCP server running on HTTP');
         const base = `http://127.0.0.1:${port}`;
 
         const health = await fetch(`${base}/ping`);
+
         expect(health.status).toBe(200);
         await health.body?.cancel();
         const response = await fetch(`${base}/mcp`, {
@@ -61,6 +65,7 @@ describe('HTTP CLI', () => {
             },
             body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/list'}),
         });
+
         expect(response.status).toBe(200);
         expect(await response.text()).toContain('invoke_read_command');
 

@@ -29,9 +29,11 @@ const buildBaseHeaders = (config: AppConfig): Record<string, string> => {
         [HTTP_HEADER.CONTENT_TYPE]: CONTENT_TYPE.JSON,
         [HTTP_HEADER.DATALENS_API_VERSION]: config.apiVersion,
     };
+
     if (config.installation === INSTALLATION.CLOUD) {
         headers[HTTP_HEADER.DATALENS_ORG_ID] = config.orgId;
     }
+
     return headers;
 };
 
@@ -46,6 +48,7 @@ const buildDescription = (operation: OpenAPIOperation, name: string): string =>
 
 const parseResponse = async (res: Response): Promise<unknown> => {
     const text = await readResponseText(res, MAX_API_RESPONSE_BYTES);
+
     try {
         return JSON.parse(text);
     } catch {
@@ -80,6 +83,7 @@ const buildInvokeFn =
 
                 if (!res.ok) {
                     const detail = typeof data === 'string' ? data : JSON.stringify(data);
+
                     throw new Error(
                         `API call to ${HTTP_POST_METHOD} ${path} failed: ${res.status} ${res.statusText}\n${detail}`,
                     );
@@ -131,13 +135,17 @@ export const collectTools = (spec: OpenAPISpec, config: AppConfig): CollectedToo
 
     return Object.entries(spec.paths ?? {}).flatMap(([path, pathItem]) => {
         const operation = pathItem[HTTP_POST_METHOD.toLowerCase()];
+
         if (!operation || operation[OPENAPI_EXTENSION.MCP_DISABLED]) {
             return [];
         }
+
         const scope = operation[OPENAPI_EXTENSION.MCP_SCOPE];
+
         if (!isMcpScope(scope)) {
             return [];
         }
+
         return [
             buildTool({
                 path,

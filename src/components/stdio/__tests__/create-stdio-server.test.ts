@@ -26,6 +26,7 @@ const mockPendingUpdate = () => {
                 );
             }),
     );
+
     vi.stubGlobal('fetch', fetch);
     return fetch;
 };
@@ -34,6 +35,7 @@ const connect = async (era: ProtocolEra) => {
     const client = createClient(era);
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     const handle = serveStdio(createStdioServer, {transport: serverTransport});
+
     onTestFinished(async () => {
         await client.close();
         await handle.close();
@@ -58,12 +60,15 @@ describe('stdio update checks', () => {
     it('starts the check when the server is created, before a handshake', async () => {
         const fetch = mockPendingUpdate();
         const server = await createStdioServer();
+
         onTestFinished(() => server.close());
         const [, transport] = InMemoryTransport.createLinkedPair();
+
         await server.connect(transport);
 
         expect(fetch).toHaveBeenCalledOnce();
         const signal = fetch.mock.calls[0][1].signal;
+
         expect(signal.aborted).toBe(false);
         await server.close();
         expect(signal.aborted).toBe(true);
@@ -76,8 +81,10 @@ describe('stdio update checks', () => {
                 maxResponseChars: 1000,
             });
             const fetch = vi.fn().mockResolvedValue(new Response('{"version":"999.0.0"}'));
+
             vi.stubGlobal('fetch', fetch);
             const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+
             onTestFinished(() => errorLog.mockRestore());
 
             const {client} = await connect(era);
@@ -93,10 +100,12 @@ describe('stdio update checks', () => {
             vi.useFakeTimers();
             const fetch = mockPendingUpdate();
             const {client} = await connect(era);
+
             expect(client.getProtocolEra()).toBe(era);
             expect(client.getServerVersion()?.version).toBe(getPackageVersion());
             expect(fetch).toHaveBeenCalledOnce();
             const signal = fetch.mock.calls[0][1].signal;
+
             expect(signal.aborted).toBe(false);
 
             await vi.advanceTimersByTimeAsync(2000);
@@ -110,6 +119,7 @@ describe('stdio update checks', () => {
             const fetch = mockPendingUpdate();
             const {handle} = await connect(era);
             const signal = fetch.mock.calls[0][1].signal;
+
             expect(signal.aborted).toBe(false);
 
             await handle.close();

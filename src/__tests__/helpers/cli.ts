@@ -38,6 +38,7 @@ export const startCli = (env: Record<string, string> = {}) => {
     const exited = once(child, 'close');
     let stderr = '';
     let stdout = '';
+
     child.stderr.setEncoding('utf8').on('data', (chunk) => {
         stderr += chunk;
     });
@@ -45,7 +46,10 @@ export const startCli = (env: Record<string, string> = {}) => {
         stdout += chunk;
     });
     onTestFinished(async () => {
-        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+        if (child.exitCode === null && child.signalCode === null) {
+            child.kill('SIGKILL');
+        }
+
         await exited;
     });
 
@@ -53,6 +57,7 @@ export const startCli = (env: Record<string, string> = {}) => {
         const exitBeforeReady = () => {
             throw new Error(`CLI exited before ${text}: ${stderr}`);
         };
+
         while (!stderr.includes(text)) {
             await Promise.race([once(child.stderr, 'data'), exited.then(exitBeforeReady)]);
         }
@@ -65,12 +70,14 @@ export const startStdioCli = async (era: ProtocolEra) => {
     const cli = startCli({MCP_PORT: 'ignored-in-stdio'});
     const lines = createInterface({input: cli.child.stdout});
     const replies = lines[Symbol.asyncIterator]();
+
     onTestFinished(() => {
         lines.close();
     });
     let id = 0;
     const request = async (method: string, params: Record<string, unknown> = {}) => {
         const requestId = ++id;
+
         cli.child.stdin.write(
             JSON.stringify({
                 jsonrpc: '2.0',
@@ -90,10 +97,17 @@ export const startStdioCli = async (era: ProtocolEra) => {
             }) + '\n',
         );
         const line = await replies.next();
-        if (line.done) throw new Error(`CLI closed before replying: ${cli.getStderr()}`);
+
+        if (line.done) {
+            throw new Error(`CLI closed before replying: ${cli.getStderr()}`);
+        }
+
         const reply = JSON.parse(line.value);
-        if (reply.id !== requestId || reply.error)
+
+        if (reply.id !== requestId || reply.error) {
             throw new Error(`Unexpected MCP reply: ${line.value}`);
+        }
+
         return reply.result;
     };
 
@@ -107,14 +121,17 @@ export const startStdioCli = async (era: ProtocolEra) => {
     } else {
         await request('server/discover');
     }
+
     return {...cli, request};
 };
 
 export const getAvailablePort = async () => {
     const reservation = createServer();
+
     reservation.listen(0, '127.0.0.1');
     await once(reservation, 'listening');
     const port = (reservation.address() as AddressInfo).port;
+
     await new Promise<void>((resolve) => reservation.close(() => resolve()));
     return port;
 };

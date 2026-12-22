@@ -57,11 +57,14 @@ describe('Enterprise auth', () => {
 
     it('signs a PS256 assertion and exchanges it lazily without Authorization', async () => {
         const token = accessToken();
+
         fetchMock.mockResolvedValue(response(token));
         const provider = await createAuthProvider(config);
+
         expect(fetchMock).not.toHaveBeenCalled();
         expect(await provider.getAuthHeader()).toBe(`Bearer ${token}`);
         const [url, options] = fetchMock.mock.calls[0];
+
         expect(url).toBe(`${config.apiUrl}/rpc/exchangeServiceAccountToken`);
         expect(options).toMatchObject({
             method: 'POST',
@@ -72,6 +75,7 @@ describe('Enterprise auth', () => {
         expect(options.headers).not.toHaveProperty('Authorization');
         const {saToken} = JSON.parse(options.body);
         const [header, payload, signature] = saToken.split('.');
+
         expect(JSON.parse(Buffer.from(header, 'base64url').toString())).toEqual({
             alg: 'PS256',
             typ: 'JWT',
@@ -98,8 +102,10 @@ describe('Enterprise auth', () => {
 
     it('shares concurrent renewals and caches until the refresh margin', async () => {
         const token = accessToken();
+
         fetchMock.mockResolvedValueOnce(response(token));
         const provider = await createAuthProvider(config);
+
         expect(await Promise.all(Array.from({length: 5}, () => provider.getAuthHeader()))).toEqual(
             Array(5).fill(`Bearer ${token}`),
         );
@@ -107,6 +113,7 @@ describe('Enterprise auth', () => {
         vi.setSystemTime(NOW + 839_000);
         expect(await provider.getAuthHeader()).toBe(`Bearer ${token}`);
         const next = accessToken(900, 'two');
+
         fetchMock.mockResolvedValueOnce(response(next));
         vi.setSystemTime(NOW + 840_000);
         expect(await provider.getAuthHeader()).toBe(`Bearer ${next}`);
@@ -116,6 +123,7 @@ describe('Enterprise auth', () => {
     it('adapts renewal to short token lifetimes', async () => {
         fetchMock.mockImplementation(() => Promise.resolve(response(accessToken(10))));
         const provider = await createAuthProvider(config);
+
         await provider.getAuthHeader();
         vi.setSystemTime(NOW + 8_000);
         await provider.getAuthHeader();
@@ -127,10 +135,12 @@ describe('Enterprise auth', () => {
 
     it('falls back only to an unexpired cached token and retries after failure', async () => {
         const token = accessToken();
+
         fetchMock
             .mockResolvedValueOnce(response(token))
             .mockRejectedValue(new Error('secret transport details'));
         const provider = await createAuthProvider(config);
+
         await provider.getAuthHeader();
         vi.setSystemTime(NOW + 841_000);
         expect(await provider.getAuthHeader()).toBe(`Bearer ${token}`);
@@ -143,6 +153,7 @@ describe('Enterprise auth', () => {
     it('does not return a token that expires while a failed exchange is in flight', async () => {
         fetchMock.mockResolvedValueOnce(response(accessToken(10)));
         const provider = await createAuthProvider(config);
+
         await provider.getAuthHeader();
         vi.setSystemTime(NOW + 9_000);
         fetchMock.mockImplementationOnce(async () => {
@@ -162,18 +173,21 @@ describe('Enterprise auth', () => {
     ])('rejects malformed token responses without forwarding their contents', async (body) => {
         fetchMock.mockResolvedValue(new Response(JSON.stringify(body)));
         const provider = await createAuthProvider(config);
+
         await expect(provider.getAuthHeader()).rejects.toThrow('Enterprise token exchange failed');
     });
 
     it('rejects expired access tokens', async () => {
         fetchMock.mockResolvedValue(response(accessToken(-1)));
         const provider = await createAuthProvider(config);
+
         await expect(provider.getAuthHeader()).rejects.toThrow('Enterprise token exchange failed');
     });
 
     it('rejects access tokens without an expiration', async () => {
         fetchMock.mockResolvedValue(response(jwt.sign({}, PRIVATE_KEY, {algorithm: 'PS256'})));
         const provider = await createAuthProvider(config);
+
         await expect(provider.getAuthHeader()).rejects.toThrow('Enterprise token exchange failed');
     });
 
@@ -181,6 +195,7 @@ describe('Enterprise auth', () => {
         fetchMock.mockResolvedValue(new Response('private-key-and-token', {status}));
         const provider = await createAuthProvider(config);
         const error = await Promise.resolve(provider.getAuthHeader()).catch((err: unknown) => err);
+
         expect(String(error)).toContain('Enterprise token exchange failed');
         expect(String(error)).not.toContain('private-key-and-token');
     });
@@ -188,6 +203,7 @@ describe('Enterprise auth', () => {
     it('bounds the exchange response size', async () => {
         fetchMock.mockResolvedValue(new Response('x'.repeat(MAX_API_RESPONSE_BYTES + 1)));
         const provider = await createAuthProvider(config);
+
         await expect(provider.getAuthHeader()).rejects.toThrow('Enterprise token exchange failed');
     });
 
@@ -204,6 +220,7 @@ describe('Enterprise auth', () => {
         const result = expect(provider.getAuthHeader()).rejects.toThrow(
             'Enterprise token exchange failed',
         );
+
         await vi.advanceTimersByTimeAsync(30_000);
         await result;
         fetchMock.mockResolvedValueOnce(response());
@@ -223,6 +240,7 @@ describe('Enterprise auth', () => {
 
     it('rejects a non-RSA private key and a missing file', async () => {
         const {privateKey} = generateKeyPairSync('ed25519');
+
         await writeFile(
             keyFile,
             JSON.stringify({
@@ -240,12 +258,14 @@ describe('Enterprise auth', () => {
             ...config,
             auth: {type: 'static', header: 'Bearer static'},
         });
+
         expect(await provider.getAuthHeader()).toBe('Bearer static');
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('sends the exchanged token to RPC and keeps exchange out of discovery', async () => {
         const token = accessToken();
+
         fetchMock
             .mockResolvedValueOnce(response(token))
             .mockResolvedValueOnce(new Response('{"id":"entry"}'));
@@ -259,6 +279,7 @@ describe('Enterprise auth', () => {
             },
             config,
         );
+
         expect(commands.map(({name}) => name)).toEqual(['getEntry']);
         expect(
             await commands[0].invoke({

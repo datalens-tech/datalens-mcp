@@ -21,6 +21,7 @@ describe('fetchOpenAPISpec', () => {
     it('reads a valid schema without following redirects', async () => {
         const spec = {openapi: '3.1.0', paths: {}};
         const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(spec)));
+
         vi.stubGlobal('fetch', fetchMock);
         expect(await fetchOpenAPISpec(config)).toEqual(spec);
         expect(fetchMock).toHaveBeenCalledWith(
@@ -48,6 +49,7 @@ describe('fetchOpenAPISpec', () => {
             ),
         );
         const result = expect(fetchOpenAPISpec(config)).rejects.toThrow('Request timed out');
+
         await vi.advanceTimersByTimeAsync(30_000);
         await result;
     });
@@ -58,6 +60,7 @@ describe('fetchOpenAPISpec', () => {
             vi.fn().mockResolvedValue(new Response('secret-body', {status: 403})),
         );
         const error = await fetchOpenAPISpec(config).catch((error: unknown) => error);
+
         expect(error).toBeInstanceOf(Error);
         expect(String(error)).toContain('https://schema.example.com/3/json/');
         expect(String(error)).not.toContain('secret-');
@@ -65,13 +68,18 @@ describe('fetchOpenAPISpec', () => {
 
     it('rejects deeply nested schemas before recursive ref processing', async () => {
         let spec: unknown = {};
-        for (let i = 0; i < 101; i++) spec = {nested: spec};
+
+        for (let i = 0; i < 101; i++) {
+            spec = {nested: spec};
+        }
+
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(spec))));
         await expect(fetchOpenAPISpec(config)).rejects.toThrow('structural limits');
     });
 
     it('rejects wide schemas as well as deep ones', async () => {
         const spec = {nodes: Array(100_000).fill(null)};
+
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(spec))));
         await expect(fetchOpenAPISpec(config)).rejects.toThrow('structural limits');
     });

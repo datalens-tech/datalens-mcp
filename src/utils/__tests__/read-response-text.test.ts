@@ -16,6 +16,7 @@ describe('readResponseText', () => {
                 controller.close();
             },
         });
+
         expect(await readResponseText(new Response(body), bytes.length)).toBe('a😀b');
     });
 
@@ -27,6 +28,7 @@ describe('readResponseText', () => {
             },
             cancel,
         });
+
         await expect(readResponseText(new Response(body), 4)).rejects.toThrow(
             'maximum allowed size',
         );

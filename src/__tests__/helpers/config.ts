@@ -14,7 +14,12 @@ export const testConfig: AppConfig = {
 /** Isolate configuration tests from developer or CI credentials and overrides. */
 export const stubConfigEnv = (env: Record<string, string> = {}) => {
     for (const key of Object.keys(process.env)) {
-        if (key.startsWith('DATALENS_') || key.startsWith('MCP_')) vi.stubEnv(key, undefined);
+        if (key.startsWith('DATALENS_') || key.startsWith('MCP_')) {
+            vi.stubEnv(key, undefined);
+        }
     }
-    for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+
+    for (const [key, value] of Object.entries(env)) {
+        vi.stubEnv(key, value);
+    }
 };

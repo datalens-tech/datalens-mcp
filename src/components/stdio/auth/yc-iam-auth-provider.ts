@@ -25,6 +25,7 @@ const checkYcBin = async (bin: string): Promise<void> => {
                 `yc CLI not found at "${bin}". Install it (https://yandex.cloud/docs/cli/quickstart) or set DATALENS_YC_BIN to the full path.`,
             );
         }
+
         throw new Error('Failed to execute yc CLI version check');
     }
 };
@@ -32,11 +33,13 @@ const checkYcBin = async (bin: string): Promise<void> => {
 /** Runs `yc iam create-token --format json` and returns the IAM token with its expiry. */
 export const fetchYcToken = async (config: YcIamConfig): Promise<YcToken> => {
     const args = ['iam', 'create-token', '--format', 'json'];
+
     if (config.profile) {
         args.push('--profile', config.profile);
     }
 
     let stdout: string;
+
     try {
         ({stdout} = await execFileAsync(config.bin, args));
     } catch {
@@ -44,6 +47,7 @@ export const fetchYcToken = async (config: YcIamConfig): Promise<YcToken> => {
     }
 
     let parsed: {iam_token?: unknown; expires_at?: unknown};
+
     try {
         parsed = JSON.parse(stdout);
     } catch {
@@ -51,11 +55,13 @@ export const fetchYcToken = async (config: YcIamConfig): Promise<YcToken> => {
     }
 
     const token = typeof parsed.iam_token === 'string' ? parsed.iam_token.trim() : '';
+
     if (!token) {
         throw new Error('`yc iam create-token` returned an empty token');
     }
 
     const expiresAt = typeof parsed.expires_at === 'string' ? Date.parse(parsed.expires_at) : NaN;
+
     if (Number.isNaN(expiresAt)) {
         throw new Error('`yc iam create-token` returned an invalid expires_at');
     }
@@ -89,6 +95,7 @@ export const createYcIamAuthProvider = async (config: YcIamConfig): Promise<Auth
                     inflight = undefined;
                 });
         }
+
         return inflight;
     };
 
@@ -96,6 +103,7 @@ export const createYcIamAuthProvider = async (config: YcIamConfig): Promise<Auth
         if (token && Date.now() < expiresAt - EXPIRY_MARGIN_MS) {
             return token;
         }
+
         try {
             return await refresh();
         } catch (err) {
@@ -103,6 +111,7 @@ export const createYcIamAuthProvider = async (config: YcIamConfig): Promise<Auth
                 console.error('Failed to refresh yc IAM token, keeping the previous one');
                 return token;
             }
+
             throw err;
         }
     };

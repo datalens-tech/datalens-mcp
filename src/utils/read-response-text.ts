@@ -14,15 +14,20 @@ export const readResponseText = async (response: Response, maxBytes: number): Pr
     try {
         while (true) {
             const {done, value} = await reader.read();
+
             if (done) {
                 break;
             }
+
             bytes += value.byteLength;
+
             if (bytes > maxBytes) {
                 throw new Error('Response exceeds the maximum allowed size');
             }
+
             chunks.push(decoder.decode(value, {stream: true}));
         }
+
         chunks.push(decoder.decode());
         return chunks.join('');
     } catch (error) {

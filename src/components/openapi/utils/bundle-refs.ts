@@ -2,6 +2,7 @@ import type {JsonSchema} from '../types';
 
 const OPENAPI_COMPONENT_REF_PREFIX = '#/components/schemas/';
 const DEFS_REF_PREFIX = '#/$defs/';
+
 export const MAX_BUNDLED_SCHEMA_NODES = 1_000_000;
 
 type SchemaBudget = {remainingNodes: number};
@@ -18,7 +19,9 @@ const rewriteRefString = (ref: string, used: Set<string>): string => {
     if (!ref.startsWith(OPENAPI_COMPONENT_REF_PREFIX)) {
         return ref;
     }
+
     const name = ref.slice(OPENAPI_COMPONENT_REF_PREFIX.length);
+
     used.add(name);
     return `${DEFS_REF_PREFIX}${name}`;
 };
@@ -34,10 +37,12 @@ function rewriteDiscriminator(value: object, used: Set<string>, budget: SchemaBu
         if (key === 'mapping' && val !== null && typeof val === 'object' && !Array.isArray(val)) {
             consumeNode(budget);
             const mapping: Record<string, unknown> = {};
+
             for (const [target, ref] of Object.entries(val)) {
                 consumeNode(budget);
                 mapping[target] = typeof ref === 'string' ? rewriteRefString(ref, used) : ref;
             }
+
             result.mapping = mapping;
         } else {
             result[key] = rewriteRefs(val, used, budget);
@@ -52,6 +57,7 @@ function rewriteDiscriminator(value: object, used: Set<string>, budget: SchemaBu
 // Refs appear both under `$ref` keys and inside `discriminator.mapping` values.
 function rewriteRefs(value: unknown, used: Set<string>, budget: SchemaBudget): unknown {
     consumeNode(budget);
+
     if (Array.isArray(value)) {
         return value.map((item) => rewriteRefs(item, used, budget));
     }
@@ -96,8 +102,10 @@ export const bundleRefs = (
     const root = rewriteRefs(schema, used, budget) as JsonSchema;
 
     const defs: Record<string, JsonSchema> = {};
+
     for (const name of used) {
         const target = components[name];
+
         if (target === undefined) {
             defs[name] = {type: 'object', description: `Unresolved reference: ${name}`};
             continue;

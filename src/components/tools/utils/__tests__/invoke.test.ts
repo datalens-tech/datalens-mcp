@@ -17,6 +17,7 @@ describe('DataLens API invocation', () => {
 
     it('does not call fetch when the invocation is already cancelled', async () => {
         const fetch = vi.fn();
+
         vi.stubGlobal('fetch', fetch);
         const reason = new Error('Client cancelled');
 
@@ -40,6 +41,7 @@ describe('DataLens API invocation', () => {
                         started();
                     });
                 }
+
                 return Promise.resolve(
                     new Response(
                         new ReadableStream({
@@ -57,6 +59,7 @@ describe('DataLens API invocation', () => {
                     ),
                 );
             });
+
             vi.stubGlobal('fetch', fetch);
             const controller = new AbortController();
             const result = createCommand().invoke({args: {}, signal: controller.signal});
@@ -66,10 +69,14 @@ describe('DataLens API invocation', () => {
                           'Request timed out after 30000ms: DataLens API request',
                       )
                     : expect(result).rejects.toMatchObject({name: 'AbortError'});
+
             await ready;
 
-            if (action === 'cancel') controller.abort();
-            else await vi.advanceTimersByTimeAsync(30_000);
+            if (action === 'cancel') {
+                controller.abort();
+            } else {
+                await vi.advanceTimersByTimeAsync(30_000);
+            }
 
             await rejected;
             expect(fetch.mock.calls[0][1].signal.aborted).toBe(true);
@@ -79,6 +86,7 @@ describe('DataLens API invocation', () => {
 
     it('sends credentials and serialized parameters without following redirects', async () => {
         const fetch = vi.fn().mockResolvedValue(Response.json({ok: true}));
+
         vi.stubGlobal('fetch', fetch);
 
         await createCommand().invoke({args: {id: 'entry'}, authHeader: 'Bearer test-token'});
@@ -107,6 +115,7 @@ describe('DataLens API invocation', () => {
 
     it('rejects insecure HTTP before sending credentials', async () => {
         const fetch = vi.fn();
+
         vi.stubGlobal('fetch', fetch);
         await expect(
             createCommand('http://api.example.com').invoke({args: {}, authHeader: 'Bearer token'}),

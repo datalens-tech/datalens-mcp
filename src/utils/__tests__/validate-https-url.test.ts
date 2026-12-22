@@ -33,6 +33,7 @@ describe('validateHttpsUrl', () => {
         'requires HTTPS outside development: %s',
         (environment) => {
             vi.stubEnv('NODE_ENV', environment);
+
             for (const hostname of ['localhost', '127.0.0.1', '[::1]']) {
                 expect(() => validateHttpsUrl(`http://${hostname}:8080/`, 'URL')).toThrow();
                 expect(() => validateHttpsUrl(`https://${hostname}:8080/`, 'URL')).not.toThrow();

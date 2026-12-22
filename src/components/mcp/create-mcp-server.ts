@@ -28,6 +28,7 @@ export const createMcpServer = ({
         {name: MCP_SERVER_NAME, version: packageVersion},
         {capabilities: {tools: {}}},
     );
+
     registerTools({
         server,
         tools,

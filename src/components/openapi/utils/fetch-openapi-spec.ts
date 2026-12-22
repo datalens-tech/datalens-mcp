@@ -14,6 +14,7 @@ export const fetchOpenAPISpec = async (config: AppConfig): Promise<OpenAPISpec> 
     validateHttpsUrl(config.schemaUrl, 'DATALENS_SCHEMA_URL');
     const schemaUrl = new URL(config.schemaUrl);
     const schemaUrlForError = `${schemaUrl.origin}${schemaUrl.pathname}`;
+
     return withRequestTimeout('OpenAPI schema', async (signal) => {
         const res = await fetch(config.schemaUrl, {
             headers: {
@@ -32,11 +33,13 @@ export const fetchOpenAPISpec = async (config: AppConfig): Promise<OpenAPISpec> 
 
         const text = await readResponseText(res, MAX_OPENAPI_RESPONSE_BYTES);
         let spec: unknown;
+
         try {
             spec = JSON.parse(text);
         } catch {
             throw new Error('OpenAPI schema is not valid JSON');
         }
+
         validateOpenAPIStructure(spec);
         return spec as OpenAPISpec;
     });
