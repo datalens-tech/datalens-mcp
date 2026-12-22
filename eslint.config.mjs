@@ -9,6 +9,19 @@ export default [
     ...prettierConfig,
     ...importOrderConfig,
     {
+        files: ['src/**/*.ts'],
+        rules: {
+            curly: ['error', 'all'],
+            'stylistic/padding-line-between-statements': [
+                'error',
+                {blankLine: 'always', prev: '*', next: ['if', 'for', 'while', 'try', 'switch']},
+                {blankLine: 'always', prev: ['if', 'for', 'while', 'try', 'switch'], next: '*'},
+                {blankLine: 'always', prev: ['const', 'let'], next: '*'},
+                {blankLine: 'any', prev: ['const', 'let'], next: ['const', 'let']},
+            ],
+        },
+    },
+    {
         languageOptions: {
             globals: {
                 ...globals.node,
